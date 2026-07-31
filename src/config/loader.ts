@@ -34,8 +34,7 @@ export function loadConfig(flags: GlobalFlags): Config {
 
   const explicitRegion = (flags.region as string) || undefined;
   const cachedRegion = file.region;
-  const envRegion = process.env.MINIMAX_REGION || undefined;
-  const region = (explicitRegion || cachedRegion || envRegion || 'global') as Region;
+  const region = (explicitRegion || cachedRegion || process.env.MINIMAX_REGION || 'global') as Region;
 
   const activeKey = apiKey || fileApiKey;
   const needsRegionDetection = !explicitRegion
@@ -43,7 +42,6 @@ export function loadConfig(flags: GlobalFlags): Config {
 
   const baseUrl = flags.baseUrl
     || file.base_url
-    || file.oauth?.resource_url
     || process.env.MINIMAX_BASE_URL
     || REGIONS[region]
     || REGIONS.global;
@@ -52,7 +50,8 @@ export function loadConfig(flags: GlobalFlags): Config {
     flags.output || file.output || process.env.MINIMAX_OUTPUT,
   );
 
-  const envTimeout = process.env.MINIMAX_TIMEOUT ? Number(process.env.MINIMAX_TIMEOUT) : undefined;
+  const rawTimeout = process.env.MINIMAX_TIMEOUT;
+  const envTimeout = rawTimeout ? Number(rawTimeout) : undefined;
   const validEnvTimeout = envTimeout !== undefined && Number.isFinite(envTimeout) && envTimeout > 0
     ? envTimeout : undefined;
   const timeout = flags.timeout ?? file.timeout ?? validEnvTimeout ?? 300;

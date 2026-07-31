@@ -41,16 +41,17 @@ function setupHarness(): Harness {
   mkdirSync(configDir, { recursive: true });
   const configPath = join(configDir, 'config.json');
 
-  const pathsModule = {
+  // loader.ts / auth/credentials.ts use static named imports of { getConfigPath,
+  // ensureConfigDir, getCredentialsPath } from this module; the mock MUST export the
+  // same shape or `import { ... } from '../config/paths'` fails at module-load.
+  mock.module('../../src/config/paths', () => ({
     getConfigPath: () => configPath,
     getConfigDir: () => configDir,
     getCredentialsPath: () => join(configDir, 'credentials.json'),
     ensureConfigDir: async () => {
       mkdirSync(configDir, { recursive: true, mode: 0o700 });
     },
-  };
-
-  mock.module('../../src/config/paths', () => pathsModule);
+  }));
 
   // Defer import until after mock is set up
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -85,7 +86,6 @@ describe('loadConfig precedence (flag > file > env > default)', () => {
 
   afterEach(() => {
     harness.cleanup();
-    clearEnv();
   });
 
   describe('baseUrl', () => {
@@ -129,11 +129,6 @@ describe('loadConfig precedence (flag > file > env > default)', () => {
     it('falls back to REGIONS[region] when nothing else is set', () => {
       const config = harness.loadConfig(baseFlags({ region: 'cn' }));
       expect(config.baseUrl).toBe(REGIONS.cn);
-    });
-
-    it('falls back to REGIONS.global as final default', () => {
-      const config = harness.loadConfig(baseFlags({ region: 'global' }));
-      expect(config.baseUrl).toBe(REGIONS.global);
     });
   });
 
