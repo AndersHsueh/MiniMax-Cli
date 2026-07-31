@@ -32,28 +32,30 @@ export function loadConfig(flags: GlobalFlags): Config {
   const apiKey = flags.apiKey || undefined;
   const fileApiKey = file.api_key;
 
-  const explicitRegion = (flags.region as string) || process.env.MINIMAX_REGION || undefined;
+  const explicitRegion = (flags.region as string) || undefined;
   const cachedRegion = file.region;
-  const region = (explicitRegion || cachedRegion || 'global') as Region;
+  const envRegion = process.env.MINIMAX_REGION || undefined;
+  const region = (explicitRegion || cachedRegion || envRegion || 'global') as Region;
 
   const activeKey = apiKey || fileApiKey;
   const needsRegionDetection = !explicitRegion
     && (!cachedRegion || (activeKey !== undefined && activeKey !== file.api_key));
 
   const baseUrl = flags.baseUrl
-    || process.env.MINIMAX_BASE_URL
     || file.base_url
+    || file.oauth?.resource_url
+    || process.env.MINIMAX_BASE_URL
     || REGIONS[region]
     || REGIONS.global;
 
   const output: OutputFormat = detectOutputFormat(
-    flags.output || process.env.MINIMAX_OUTPUT || file.output,
+    flags.output || file.output || process.env.MINIMAX_OUTPUT,
   );
 
   const envTimeout = process.env.MINIMAX_TIMEOUT ? Number(process.env.MINIMAX_TIMEOUT) : undefined;
   const validEnvTimeout = envTimeout !== undefined && Number.isFinite(envTimeout) && envTimeout > 0
     ? envTimeout : undefined;
-  const timeout = flags.timeout ?? validEnvTimeout ?? file.timeout ?? 300;
+  const timeout = flags.timeout ?? file.timeout ?? validEnvTimeout ?? 300;
 
   return {
     apiKey,

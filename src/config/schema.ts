@@ -16,6 +16,9 @@ export interface ConfigFile {
   base_url?: string;
   output?: 'text' | 'json';
   timeout?: number;
+  oauth?: {
+    resource_url?: string;
+  };
 }
 
 const VALID_REGIONS = new Set<string>(['global', 'cn']);
@@ -31,6 +34,17 @@ export function parseConfigFile(raw: unknown): ConfigFile {
   if (typeof obj.base_url === 'string' && obj.base_url.startsWith('http')) out.base_url = obj.base_url;
   if (typeof obj.output === 'string' && VALID_OUTPUTS.has(obj.output)) out.output = obj.output as ConfigFile['output'];
   if (typeof obj.timeout === 'number' && obj.timeout > 0) out.timeout = obj.timeout;
+
+  if (obj.oauth && typeof obj.oauth === 'object' && !Array.isArray(obj.oauth)) {
+    const oauth = obj.oauth as Record<string, unknown>;
+    const oauthOut: { resource_url?: string } = {};
+    if (typeof oauth.resource_url === 'string' && oauth.resource_url.startsWith('http')) {
+      oauthOut.resource_url = oauth.resource_url;
+    }
+    if (oauthOut.resource_url !== undefined) {
+      out.oauth = oauthOut;
+    }
+  }
 
   return out;
 }
