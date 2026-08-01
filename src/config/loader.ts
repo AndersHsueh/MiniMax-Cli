@@ -40,9 +40,9 @@ export function loadConfig(flags: GlobalFlags): Config {
   const needsRegionDetection = !explicitRegion
     && (!cachedRegion || (activeKey !== undefined && activeKey !== file.api_key));
 
-  const baseUrl = flags.baseUrl
-    || process.env.MINIMAX_BASE_URL
-    || file.base_url
+  // baseUrl is sourced only from config.json. --base-url flag and
+  // MINIMAX_BASE_URL env are intentionally ignored — see PR for context.
+  const baseUrl = file.base_url
     || REGIONS[region]
     || REGIONS.global;
 
